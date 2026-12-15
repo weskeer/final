@@ -1,0 +1,6 @@
+const r=require('express').Router(),bcrypt=require('bcryptjs'),jwt=require('jsonwebtoken'),{User}=require('./models');
+const fail=(status,message)=>Object.assign(new Error(message),{status});
+function auth(req,res,next){try{req.uid=jwt.verify((req.headers.authorization||'').replace(/^Bearer /,''),process.env.JWT_SECRET,{algorithms:['HS256']}).sub;next()}catch{next(fail(401,'請先登入'))}}
+r.post('/register',async(req,res)=>{const {username,password,name,phone}=req.body;if(![username,password,name,phone].every(x=>typeof x==='string'&&x.trim())||password.length<8||password.length>72)throw fail(400,'欄位錯誤，密碼需8至72字元');await User.create({username:username.trim(),password:await bcrypt.hash(password,12),name,phone});res.status(201).json({ok:true})});
+r.post('/login',async(req,res)=>{const {username,password}=req.body;if(typeof username!=='string'||typeof password!=='string')throw fail(400,'格式錯誤');const u=await User.findOne({username}).select('+password');if(!u||!await bcrypt.compare(password,u.password))throw fail(401,'帳密錯誤');res.json({token:jwt.sign({sub:String(u.id)},process.env.JWT_SECRET,{expiresIn:'2h'}),id:u.id})});
+r.get('/me',auth,async(req,res)=>res.json(await User.findById(req.uid)));module.exports=r;module.exports.auth=auth;module.exports.fail=fail;
