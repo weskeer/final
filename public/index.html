@@ -1,1 +1,144 @@
-<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>團購系統</title><link rel="stylesheet" href="style.css"><header><h1>一起團購</h1><nav><button data-page="home">首頁</button><button data-page="account">會員</button><button data-page="create">發起團購</button><button data-page="mine">我的訂單</button><button data-page="manage">管理團購</button></nav></header><main><p id="message" role="status"></p><section id="home"><h2>團購列表</h2><div id="groups"></div></section><section id="account" hidden><h2>會員登入／註冊</h2><form id="login"><input name="username" placeholder="帳號" required><input name="password" type="password" placeholder="密碼" required><button>登入</button></form><form id="register"><input name="username" placeholder="帳號" required><input name="password" type="password" minlength="8" required placeholder="密碼"><input name="name" required placeholder="姓名"><input name="phone" required placeholder="電話"><button>註冊</button></form><button id="logout">登出</button></section><section id="create" hidden><h2>發起／編輯團購</h2><form id="groupForm"><input name="group_name" required placeholder="團購名稱"><label>開始<input name="start_date" type="datetime-local" required></label><label>截止<input name="end_date" type="datetime-local" required></label><div id="products"></div><button type="button" id="add">新增商品</button><button>儲存</button><button type="button" id="reset">清除</button></form></section><section id="mine" hidden><h2>我的訂單</h2><div id="orders"></div></section><section id="manage" hidden><h2>管理團購</h2><div id="owned"></div></section><section id="detail" hidden><h2 id="detailTitle"></h2><form id="orderForm"><div id="choices"></div><button>送出／更新訂單</button></form></section></main><script src="app.js" defer></script></html>
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#183d32">
+  <title>一起團購</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand" href="#home">一起團購</a>
+      <nav id="navigation" aria-label="主要導覽" hidden>
+        <a href="#home" data-nav="home">團購列表</a>
+        <a href="#mine" data-nav="mine">我的訂單</a>
+        <a href="#manage" data-nav="manage">管理團購</a>
+      </nav>
+      <div class="header-actions" id="headerActions" hidden>
+        <a href="#account" id="accountLink">會員</a>
+        <a href="#create" data-nav="create" class="button primary">發起團購</a>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+    <div id="notice" class="notice" hidden><p id="message" role="status"></p><button type="button" id="dismissNotice" class="plain" aria-label="關閉通知">×</button></div>
+
+    <section id="authPage" class="auth-layout" hidden>
+      <div class="auth-intro">
+        <h1>團購與訂單管理</h1>
+        <p>瀏覽團購、選好商品，就能在同一個地方追蹤訂單和截止時間。</p>
+      </div>
+      <div class="panel auth-card">
+        <h2 id="authTitle" tabindex="-1">登入</h2>
+        <form id="login" class="stack">
+          <label>帳號<input name="username" autocomplete="username" required></label>
+          <label>密碼<input name="password" type="password" autocomplete="current-password" required></label>
+          <p class="form-error" role="alert" hidden></p>
+          <button class="primary" type="submit">登入</button>
+        </form>
+        <form id="register" class="stack" hidden>
+          <label>姓名<input name="name" autocomplete="name" required></label>
+          <label>聯絡電話<input name="phone" type="tel" autocomplete="tel" required></label>
+          <label>帳號<input name="username" autocomplete="username" required></label>
+          <label>密碼<input name="password" type="password" autocomplete="new-password" minlength="8" aria-describedby="passwordHelp" required></label>
+          <p class="hint" id="passwordHelp">至少 8 個字元。</p>
+          <p class="form-error" role="alert" hidden></p>
+          <button class="primary" type="submit">註冊並登入</button>
+        </form>
+        <p id="authSwitch" class="auth-switch"></p>
+      </div>
+    </section>
+
+    <section id="home" hidden>
+      <div class="page-heading">
+        <h1 tabindex="-1">團購列表</h1>
+        <p>查看商品、開團時間與截止時間。</p>
+      </div>
+      <div id="homeTools" class="list-tools" hidden>
+        <div id="filters" class="filters" role="group" aria-label="依團購狀態篩選">
+          <button type="button" data-filter="all" aria-pressed="true">全部</button>
+          <button type="button" data-filter="open" aria-pressed="false">開放訂購</button>
+          <button type="button" data-filter="upcoming" aria-pressed="false">即將開始</button>
+          <button type="button" data-filter="closed" aria-pressed="false">已截止</button>
+        </div>
+        <label class="search"><span class="sr-only">搜尋團購或商品</span><input id="search" type="search" placeholder="搜尋團購或商品"></label>
+      </div>
+      <div id="groups" class="cards"></div>
+    </section>
+
+    <section id="mine" hidden>
+      <div class="page-heading">
+        <h1 tabindex="-1">我的訂單</h1>
+        <p>在團購截止前可以修改或取消訂單。</p>
+      </div>
+      <div id="orders" class="cards"></div>
+    </section>
+
+    <section id="manage" hidden>
+      <div class="page-heading">
+        <h1 tabindex="-1">管理團購</h1>
+        <p>查看你發起的團購和訂購統計。</p>
+      </div>
+      <div id="owned" class="cards"></div>
+    </section>
+
+    <section id="detail" hidden>
+      <a id="detailBack" class="back" href="#home">‹ 返回團購列表</a>
+      <div id="detailContent"></div>
+    </section>
+
+    <section id="create" hidden>
+      <a id="formBack" class="back" href="#manage">‹ 返回管理團購</a>
+      <div id="formTitle" class="page-heading"><h1 tabindex="-1">發起團購</h1></div>
+      <div id="editorState"></div>
+      <form id="groupForm" class="stack editor" hidden>
+        <div class="panel stack">
+          <h2>團購資訊</h2>
+          <label>團購名稱<input name="group_name" required></label>
+          <p id="groupLock" class="hint" hidden></p>
+          <div class="date-grid">
+            <label>開始時間<input name="start_date" type="datetime-local" required></label>
+            <label>截止時間<input name="end_date" type="datetime-local" required></label>
+          </div>
+          <p class="hint">時間以此裝置的時區顯示。</p>
+        </div>
+        <div class="panel stack">
+          <h2>商品</h2>
+          <div id="products" class="product-list"></div>
+          <button class="secondary" id="addProduct" type="button">新增商品</button>
+        </div>
+        <p class="form-error" role="alert" hidden></p>
+        <div class="actions">
+          <button id="saveGroup" class="primary" type="submit">發起團購</button>
+          <button id="resetGroup" class="secondary" type="button">重設表單</button>
+        </div>
+      </form>
+    </section>
+
+    <section id="stats" hidden>
+      <a class="back" href="#manage">‹ 返回管理團購</a>
+      <div id="statsContent"></div>
+    </section>
+
+    <section id="account" hidden>
+      <div class="page-heading"><h1 tabindex="-1">會員資料</h1></div>
+      <div id="accountContent" class="panel stack account-panel"></div>
+    </section>
+  </main>
+
+  <dialog id="confirmation" aria-labelledby="confirmTitle" aria-describedby="confirmText">
+    <form method="dialog" class="stack">
+      <h2 id="confirmTitle"></h2>
+      <p id="confirmText"></p>
+      <div class="actions">
+        <button value="cancel" class="secondary" autofocus>返回</button>
+        <button value="confirm" id="confirmAction" class="danger">確認</button>
+      </div>
+    </form>
+  </dialog>
+</body>
+</html>
